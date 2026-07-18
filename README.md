@@ -15,6 +15,10 @@ SDK · PostgreSQL · Anthropic Claude as the agent brain.
 
 ---
 
+> 📖 **Master Document:** For a comprehensive overview of the architecture and engineering design, please see the [Notion Master Document](https://app.notion.com/p/Order-Supervisor-Architecture-Engineering-Design-Document-3a012c01eeee8068b288ff0a0ffb16af?source=copy_link).
+
+---
+
 ## Why this is interesting (the core idea)
 
 A normal web request lives for milliseconds: request → work → response → the

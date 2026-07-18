@@ -1,9 +1,5 @@
 # Architecture Diagrams
 
-All diagrams are [Mermaid](https://mermaid.js.org/). They render automatically on
-GitHub and inside Notion (paste as a `mermaid` code block). Each one is reused in
-the README and the Notion write-up.
-
 ---
 
 ## 1. System architecture (components & ports)
