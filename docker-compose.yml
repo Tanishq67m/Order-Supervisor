@@ -1,0 +1,82 @@
+# =============================================================================
+# docker-compose.yml
+# -----------------------------------------------------------------------------
+# This file starts everything the Order Supervisor needs to run, EXCEPT our own
+# Python backend and Next.js frontend (those you run directly, so you can see
+# their logs and edit them live).
+#
+# What comes up here:
+#   1. postgres      -> ONE Postgres server. It holds BOTH Temporal's internal
+#                       databases AND our application's "order_supervisor" DB.
+#   2. temporal       -> The Temporal server (the workflow engine / "brain stem").
+#   3. temporal-ui    -> A web dashboard for Temporal at http://localhost:8080
+#                       (super useful in the demo to SHOW the workflow sleeping).
+#
+# Start it all with:   docker compose up -d
+# Stop it with:        docker compose down        (add -v to also wipe data)
+# =============================================================================
+
+services:
+  # ---------------------------------------------------------------------------
+  # Postgres: shared database server.
+  # Temporal needs a database to remember every workflow. Our app also needs a
+  # database for supervisors/runs/activity_log. We put both in one server to
+  # keep the number of containers small. The init script creates our extra DB.
+  # ---------------------------------------------------------------------------
+  postgres:
+    image: postgres:15
+    container_name: os_postgres
+    environment:
+      POSTGRES_USER: temporal
+      POSTGRES_PASSWORD: temporal
+      POSTGRES_DB: temporal        # Temporal's own DB (auto-setup adds more)
+    ports:
+      - "5432:5432"                # exposed so our Python backend can connect
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # This runs ONCE on first boot and creates the app database.
+      - ./infra/initdb.sql:/docker-entrypoint-initdb.d/initdb.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U temporal"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # ---------------------------------------------------------------------------
+  # Temporal server (auto-setup image). "auto-setup" automatically creates the
+  # Temporal schema in Postgres on first boot, so you don't run migrations by
+  # hand. It listens on port 7233 (the gRPC port our worker + backend use).
+  # ---------------------------------------------------------------------------
+  temporal:
+    image: temporalio/auto-setup:1.25.2
+    container_name: os_temporal
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      - DB=postgres12                       # driver name for Postgres 12+
+      - DB_PORT=5432
+      - POSTGRES_USER=temporal
+      - POSTGRES_PWD=temporal
+      - POSTGRES_SEEDS=postgres             # hostname of the postgres service
+    ports:
+      - "7233:7233"                         # Temporal frontend gRPC endpoint
+
+  # ---------------------------------------------------------------------------
+  # Temporal Web UI. Point your browser at http://localhost:8080 to watch the
+  # workflow live: its status, its history, and (in the demo) the fact that it
+  # is sitting in a Timer (sleeping) until the next wake-up.
+  # ---------------------------------------------------------------------------
+  temporal-ui:
+    image: temporalio/ui:2.31.2
+    container_name: os_temporal_ui
+    depends_on:
+      - temporal
+    environment:
+      - TEMPORAL_ADDRESS=temporal:7233
+      - TEMPORAL_CORS_ORIGINS=http://localhost:3000
+    ports:
+      - "8080:8080"
+
+volumes:
+  pgdata:
