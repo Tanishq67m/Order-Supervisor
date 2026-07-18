@@ -18,9 +18,18 @@ load_dotenv()
 
 @dataclass(frozen=True)
 class Settings:
+    # --- LLM provider selection ---
+    # "openai" or "anthropic". Switch providers with ONE env var, no code changes.
+    llm_provider: str = os.getenv("LLM_PROVIDER", "openai").lower()
+
     # --- Anthropic ---
     anthropic_api_key: str = os.getenv("ANTHROPIC_API_KEY", "")
     agent_model: str = os.getenv("AGENT_MODEL", "claude-3-5-haiku-latest")
+
+    # --- OpenAI ---
+    openai_api_key: str = os.getenv("OPENAI_API_KEY", "")
+    openai_model: str = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
+
     classifier_use_llm: bool = os.getenv("CLASSIFIER_USE_LLM", "false").lower() == "true"
 
     # --- Postgres ---
