@@ -1,10 +1,4 @@
-"""
-config.py  -  One place that reads all settings from the environment (.env).
 
-Why a single config module? So no other file has to know about os.environ. They
-just `from app.config import settings`. This keeps configuration in ONE spot,
-which is exactly the kind of clean separation the brief rewards.
-"""
 from __future__ import annotations
 
 import os
